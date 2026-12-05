@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mi pauta">
+<meta name="theme-color" content="#F4F6F3">
+<title>Mi pauta</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:-apple-system,system-ui,'Inter',sans-serif;background:#F4F6F3;color:#15221B}
+#app{max-width:480px;margin:0 auto;height:100dvh;display:flex;flex-direction:column}
+main{flex:1;overflow-y:auto;padding:24px 20px 20px;padding-top:max(24px,env(safe-area-inset-top))}
+h1{margin:2px 0 12px;font-size:30px;letter-spacing:-.5px}
+.sm{font-size:13px;color:#4F5E55}
+.card{background:#fff;border:1px solid #E1E7E2;border-radius:16px;padding:14px 16px;margin-bottom:12px}
+.row{display:flex;align-items:center;gap:12px;width:100%;background:none;border:0;border-bottom:1px solid #EEF2EF;padding:12px 4px;text-align:left;font:inherit;color:inherit}
+.row:last-child{border-bottom:0}
+.box{flex:none;width:26px;height:26px;border-radius:8px;border:2px solid #9AA8A0;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700}
+.box.on{background:#1F7A4D;border-color:#1F7A4D}
+.grow{flex:1;min-width:0}
+.t{font-weight:600;font-size:15px}
+.bar{height:8px;border-radius:99px;background:#E1E7E2;overflow:hidden;margin-top:8px}
+.bar>i{display:block;height:8px;background:#1F7A4D;border-radius:99px}
+.sec{font-size:13px;font-weight:700;color:#1F7A4D;text-transform:uppercase;letter-spacing:.4px;margin:16px 2px 6px;display:flex;justify-content:space-between}
+nav{flex:none;display:flex;background:#fff;border-top:1px solid #E1E7E2;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;background:none;padding:12px 0 10px;font:inherit;font-size:12px;color:#4F5E55;font-weight:500}
+nav button.on{color:#1F7A4D;font-weight:700}
+nav span{display:block;font-size:20px}
+input{font:inherit;font-size:16px;padding:10px 12px;border:1px solid #C9D3CC;border-radius:12px;width:100%}
+.btn{background:#1F7A4D;color:#fff;border:0;border-radius:12px;padding:11px 16px;font:inherit;font-weight:600}
+.free{background:#FFF4DD;border-color:#F2DDA8}
+.days{display:flex;gap:6px;align-items:flex-end;height:90px;margin-top:8px}
+.days div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;height:100%;font-size:11px;color:#4F5E55}
+.days i{display:block;width:100%;border-radius:6px;background:#1F7A4D;min-height:3px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td,th{padding:8px 4px;border-bottom:1px solid #EEF2EF;text-align:left}
+th{color:#4F5E55;font-weight:600;font-size:12px}
+</style>
+</head>
+<body>
+<div id="app"><main id="main"></main>
+<nav id="nav"></nav></div>
+<script>
+// ---------- datos ----------
+const DAYS=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+const SHORT=['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+const MEALS={des:['Desayuno',560],alm:['Almuerzo',470],once:['Once',420],cena:['Cena',370]};
+// horas por día [des, alm, once, cena]  (indice 0=domingo)
+const TIMES=[['7:30','13:00','18:30','21:00'],['7:30','13:00','18:30','22:45'],['7:30','13:00','18:30','21:00'],['7:30','13:00','18:30','22:45'],['7:45','13:00','18:30','21:00'],['8:30','13:00','18:30','21:00'],['8:00','13:00','18:30','Libre']];
+const TRAIN=['Caminata inclinada','Básquet 20:00','Gym 19:00','Básquet 20:00','Gym 6:30','Caminata inclinada 7:00','Gym 10:00'];
+const MENU={
+ des:'Huevos + pan integral + palta + leche descremada',
+ alm:'Pollo + arroz + ensalada (lechuga, tomate, pepino, zanahoria) + fruta',
+ once:'Sándwich de jamón de pavo + yogurt protein + fruta',
+ cena:'Pollo + wrap integral + tomate (Lun/Mié: scoop de whey + plátano + avena)'};
+const SHOP=[
+ ['Carnes y fiambres',[['pollo','Bandeja de pollo','1 bandeja de 900 g',6300],['jamon','Jamón de pavo','1 paquete de 150 g (8 tajadas)',2500]]],
+ ['Huevos y lácteos',[['huevos','Huevos','1 bandeja de 10',3600],['yogurt','Yogurt protein','4 potes',4800],['leche','Leche descremada','1 caja de 1 litro',1200]]],
+ ['Verduras y frutas',[['lechuga','Lechuga','2 unidades',2400],['tomate','Tomates','8 unidades',2800],['pepino','Pepino','2 unidades',1000],['zana','Zanahoria','2 unidades',600],['palta','Palta','1 unidad',1500],['manzana','Manzanas','4 unidades',1800],['naranja','Naranjas','2 unidades',1200],['platano','Plátano','1 unidad',800]]],
+ ['Panadería y despensa',[['pan','Pan integral de molde','1 bolsa de 16 rebanadas',2800],['arroz','Arroz','1 bolsa de 500 g',1300],['wraps','Wraps integrales','1 paquete',2800],['avena','Avena','1 bolsa de ~250 g',1500]]]];
+const BASE={kg:76,fat:35.7,h:1.75,goal:70};
+
+// ---------- estado ----------
+const KEY='mipauta.v1';
+let S=JSON.parse(localStorage.getItem(KEY)||'{}');
+S.done=S.done||{}; S.shop=S.shop||{}; S.weights=S.weights||[]; S.tab=S.tab||'hoy';
+const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const money=n=>'$'+String(n).replace(/\B(?=(\d{3})+(?!\d))/g,'.');
+const today=new Date();
+function weekStart(d){const x=new Date(d);const k=(x.getDay()+6)%7;x.setDate(x.getDate()-k);return x}
+const ws=weekStart(today);
+const wkKey=iso(ws);
+function mealsOf(dow){return dow===6?['des','alm','once']:['des','alm','once','cena']}
+function dayPct(date){const dow=date.getDay();const ms=mealsOf(dow);const d=S.done[iso(date)]||{};return Math.round(ms.filter(m=>d[m]).length/ms.length*100)}
+const tog=(o,k)=>{o[k]=!o[k];save();render()};
+
+// ---------- vistas ----------
+function hoy(){
+ const dow=today.getDay(),key=iso(today),d=S.done[key]=S.done[key]||{};
+ const ms=mealsOf(dow),n=ms.filter(m=>d[m]).length,kc=ms.filter(m=>d[m]).reduce((a,m)=>a+MEALS[m][1],0);
+ let h=`<div class="sm">${DAYS[dow]} ${today.getDate()}/${today.getMonth()+1}</div><h1>Hoy</h1>
+ <div class="card"><div class="sm">Entreno: <b>${TRAIN[dow]}</b></div>
+ <div style="display:flex;justify-content:space-between;margin-top:8px"><b>${n} de ${ms.length} comidas</b><span class="sm">~${kc} kcal</span></div>
+ <div class="bar"><i style="width:${n/ms.length*100}%"></i></div></div><div class="card" style="padding:4px 12px">`;
+ ms.forEach(m=>{const t=TIMES[dow][['des','alm','once','cena'].indexOf(m)];
+  h+=`<button class="row" onclick="tog(S.done['${key}'],'${m}')"><span class="box ${d[m]?'on':''}">${d[m]?'✓':''}</span><span class="grow"><div class="t">${t} · ${MEALS[m][0]}</div><div class="sm">${MENU[m]}</div></span><span class="sm">~${MEALS[m][1]}</span></button>`});
+ h+='</div>';
+ if(dow===6)h+=`<div class="card free"><b>Cena libre de la semana</b><div class="sm">Disfrútala. Mañana volvemos a la pauta.</div></div>`;
+ h+=`<div class="card"><b>Cumplimiento de la semana</b><div class="days">`;
+ for(let i=0;i<7;i++){const dt=new Date(ws);dt.setDate(ws.getDate()+i);const p=dayPct(dt);
+  h+=`<div><span>${p}%</span><i style="height:${p*0.6+3}px;${iso(dt)===key?'':'opacity:.55'}"></i>${SHORT[dt.getDay()]}</div>`}
+ let tot=0;for(let i=0;i<7;i++){const dt=new Date(ws);dt.setDate(ws.getDate()+i);tot+=dayPct(dt)}
+ h+=`</div><div class="sm" style="margin-top:8px">Promedio semana: <b>${Math.round(tot/7)}%</b></div></div>`;
+ return h}
+
+function menu(){
+ let h=`<div class="sm">Mismas comidas toda la semana</div><h1>Menú</h1>`;
+ for(const m in MEALS)h+=`<div class="card"><b>${MEALS[m][0]}</b> <span class="sm">~${MEALS[m][1]} kcal</span><div style="margin-top:4px">${MENU[m]}</div></div>`;
+ h+=`<div class="card"><b>Horarios</b><table><tr><th>Día</th><th>Desa.</th><th>Alm.</th><th>Once</th><th>Cena</th></tr>`;
+ [1,2,3,4,5,6,0].forEach(i=>h+=`<tr><td>${SHORT[i]}</td>${TIMES[i].map(t=>`<td>${t}</td>`).join('')}</tr>`);
+ return h+`</table></div><div class="card sm"><b>Meal prep:</b> domingo en la tarde. Congela lo de jueves a domingo.</div>`}
+
+function shop(){
+ const g=S.shop[wkKey]=S.shop[wkKey]||{};let tot=0,got=0,n=0,dn=0,h='';
+ SHOP.forEach(s=>s[1].forEach(i=>{tot+=i[3];n++;if(g[i[0]]){got+=i[3];dn++}}));
+ h=`<div class="sm">Jumbo · lunes a jueves</div><h1>Súper</h1>
+ <div style="display:flex;justify-content:space-between"><b>${dn} de ${n} en el carro</b><span class="sm">~${money(got)} de ~${money(tot)}</span></div>
+ <div class="bar"><i style="width:${dn/n*100}%"></i></div>`;
+ SHOP.forEach(s=>{h+=`<div class="sec"><span>${s[0]}</span></div><div class="card" style="padding:4px 12px">`;
+  s[1].forEach(i=>h+=`<button class="row" style="opacity:${g[i[0]]?.5:1}" onclick="tog(S.shop['${wkKey}'],'${i[0]}')"><span class="box ${g[i[0]]?'on':''}">${g[i[0]]?'✓':''}</span><span class="grow"><div class="t" style="${g[i[0]]?'text-decoration:line-through':''}">${i[1]}</div><div class="sm">${i[2]}</div></span><span class="sm">~${money(i[3])}</span></button>`);
+  h+='</div>'});
+ return h+`<div class="card sm">Precios aproximados. Despensa (café, aceite, condimentos) suma ~$13.000. El jueves se arma la lista de viernes a domingo.</div>`}
+
+function prog(){
+ const w=S.weights,last=w.length?w[w.length-1].kg:BASE.kg,lost=(BASE.kg-last).toFixed(1);
+ const imc=(last/(BASE.h*BASE.h)).toFixed(1);
+ let h=`<div class="sm">Meta: ${BASE.goal} kg (~30% grasa)</div><h1>Progreso</h1>
+ <div class="card"><div class="sm">Peso actual</div><div style="font-size:34px;font-weight:700">${String(last).replace('.',',')} kg</div>
+ <div class="sm">${lost>0?'Has bajado '+String(lost).replace('.',',')+' kg':'Punto de partida: 76,0 kg · 35,7% grasa'} · IMC ${imc}</div>
+ <div class="bar"><i style="width:${Math.max(0,Math.min(100,(BASE.kg-last)/(BASE.kg-BASE.goal)*100))}%"></i></div></div>
+ <div class="card"><b>Registrar peso</b><div style="display:flex;gap:8px;margin-top:8px"><input id="kg" inputmode="decimal" placeholder="Ej: 75,4"><button class="btn" onclick="addW()">Guardar</button></div></div>`;
+ if(w.length){h+='<div class="card"><b>Historial</b><table>';w.slice().reverse().forEach(x=>h+=`<tr><td>${x.d}</td><td>${String(x.kg).replace('.',',')} kg</td></tr>`);h+='</table></div>'}
+ return h+`<div class="card sm"><b>Cuándo medir</b><br>Peso: 1–2 veces por semana, en ayunas.<br>Cinta (cintura, cadera, muslo, brazo): cada 2 semanas.<br>Foto: una vez al mes.<br>Pliegues: con la nutri en 4–6 semanas.</div>`}
+function addW(){const v=parseFloat(document.getElementById('kg').value.replace(',','.'));if(!v||v<30||v>250)return;S.weights.push({d:iso(today),kg:v});save();render()}
+
+// ---------- render ----------
+const TABS=[['hoy','✅','Hoy',hoy],['menu','🗓️','Menú',menu],['super','🛒','Súper',shop],['prog','📈','Progreso',prog]];
+function render(){
+ const sc=document.getElementById('main').scrollTop;
+ document.getElementById('main').innerHTML=TABS.find(t=>t[0]===S.tab)[3]();
+ document.getElementById('nav').innerHTML=TABS.map(t=>`<button class="${S.tab===t[0]?'on':''}" onclick="S.tab='${t[0]}';save();render()"><span>${t[1]}</span>${t[2]}</button>`).join('');
+ document.getElementById('main').scrollTop=sc}
+render();
+</script>
+</body>
+</html>
